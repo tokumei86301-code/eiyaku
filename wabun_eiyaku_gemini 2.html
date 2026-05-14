@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>和文英訳 添削アプリ</title>
+<style>
+  :root {
+    --bg: #0e0e0f;
+    --bg2: #18181b;
+    --bg3: #222226;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0efe8;
+    --text2: #9b9a94;
+    --text3: #5e5d59;
+    --accent: #e8e0c8;
+    --green: #4ade80;
+    --red: #f87171;
+    --amber: #fbbf24;
+    --blue: #60a5fa;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Hiragino Kaku Gothic ProN','Hiragino Sans','Noto Sans JP',sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 80px; }
+
+  /* API SCREEN */
+  #api-screen { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem 1.5rem; }
+  .api-logo { font-size: 48px; margin-bottom: 1.5rem; }
+  .api-title { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 8px; }
+  .api-sub { font-size: 14px; color: var(--text2); margin-bottom: 2rem; text-align: center; line-height: 1.7; }
+  .api-box { width: 100%; max-width: 400px; }
+  .api-box label { font-size: 12px; color: var(--text2); display: block; margin-bottom: 6px; letter-spacing: 0.05em; }
+  .api-box input { width: 100%; padding: 14px; font-size: 14px; font-family: monospace; background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius-sm); color: var(--text); outline: none; margin-bottom: 10px; }
+  .api-box input:focus { border-color: var(--accent); }
+  .api-steps { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+  .api-steps p { font-size: 13px; color: var(--text2); line-height: 1.8; }
+  .api-steps a { color: var(--blue); text-decoration: none; }
+  .api-steps strong { color: var(--text); }
+  .api-steps ol { padding-left: 1.2em; margin-top: 8px; }
+  .api-steps li { font-size: 13px; color: var(--text2); line-height: 1.8; margin-bottom: 4px; }
+  .btn-start { width: 100%; padding: 16px; font-size: 16px; font-weight: 700; background: var(--accent); color: #0e0e0f; border: none; border-radius: var(--radius); cursor: pointer; transition: opacity 0.15s; }
+  .btn-start:hover { opacity: 0.88; }
+
+  /* APP */
+  #app { display: none; }
+  .topbar { position: sticky; top: 0; z-index: 100; background: rgba(14,14,15,0.94); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 14px 16px 0; }
+  .topbar-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .topbar-title { font-size: 16px; font-weight: 700; }
+  .topbar-key { font-size: 11px; color: var(--text3); cursor: pointer; padding: 6px 10px; border: 1px solid var(--border); border-radius: 20px; }
+  .topbar-key:hover { color: var(--text2); border-color: var(--border2); }
+  .tabs { display: flex; }
+  .tab { flex: 1; text-align: center; padding: 10px 0; font-size: 13px; font-weight: 500; color: var(--text3); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .panel { display: none; padding: 16px; }
+  .panel.active { display: block; }
+
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+  .label { font-size: 10px; font-weight: 600; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px; }
+  .jp-text { font-size: 16px; line-height: 1.9; color: var(--text); background: var(--bg3); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 12px; }
+  .hint-box { font-size: 12px; color: var(--text3); margin-bottom: 12px; line-height: 1.6; }
+
+  .sel-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  select { flex: 1; padding: 10px 28px 10px 12px; font-size: 13px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); outline: none; cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235e5d59' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
+
+  textarea { width: 100%; min-height: 110px; padding: 12px; font-size: 15px; line-height: 1.7; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); resize: vertical; font-family: inherit; outline: none; }
+  textarea:focus { border-color: var(--border2); }
+
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn-primary { flex: 1; padding: 14px; font-size: 15px; font-weight: 700; background: var(--accent); color: #0e0e0f; border: none; border-radius: var(--radius-sm); cursor: pointer; transition: opacity 0.15s; }
+  .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-primary:not(:disabled):hover { opacity: 0.88; }
+  .btn-ghost { padding: 14px 16px; font-size: 14px; font-weight: 500; background: transparent; color: var(--text2); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
+  .btn-ghost:hover { border-color: var(--border2); }
+
+  .mode-toggle { display: flex; background: var(--bg3); border-radius: var(--radius-sm); padding: 3px; margin-bottom: 12px; }
+  .mode-btn { flex: 1; text-align: center; padding: 9px; font-size: 13px; font-weight: 500; color: var(--text3); cursor: pointer; border-radius: 6px; transition: all 0.15s; border: none; background: none; }
+  .mode-btn.active { background: var(--bg2); color: var(--text); }
+
+  /* RESULTS */
+  .score-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .score-card { background: var(--bg3); border-radius: var(--radius-sm); padding: 14px; text-align: center; }
+  .score-num { font-size: 36px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
+  .score-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+  .score-bar { height: 3px; background: var(--border); border-radius: 2px; margin-top: 10px; overflow: hidden; }
+  .score-fill { height: 100%; border-radius: 2px; background: var(--accent); transition: width 0.8s cubic-bezier(.4,0,.2,1); }
+  .judge-text { font-size: 14px; font-weight: 700; margin-top: 6px; }
+
+  .section { margin-bottom: 18px; }
+  .section-title { font-size: 12px; font-weight: 700; color: var(--text2); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .model-ans { font-size: 15px; line-height: 1.9; color: var(--text); background: var(--bg3); border-radius: var(--radius-sm); padding: 14px; border-left: 3px solid var(--accent); }
+  .good-item { display: flex; gap: 8px; padding: 6px 0; font-size: 14px; line-height: 1.6; color: var(--text2); }
+  .good-item::before { content: '✓'; color: var(--green); flex-shrink: 0; font-weight: 700; }
+  .correction-block { background: var(--bg3); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 8px; border-left: 2px solid var(--red); }
+  .corr-row { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .corr-bad { font-size: 14px; color: var(--red); text-decoration: line-through; }
+  .corr-arrow { color: var(--text3); }
+  .corr-good { font-size: 14px; color: var(--green); font-weight: 600; }
+  .corr-exp { font-size: 13px; color: var(--text2); line-height: 1.7; }
+  .verb-block { background: var(--bg3); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 8px; }
+  .verb-ctx { font-size: 12px; color: var(--text3); margin-bottom: 8px; }
+  .verb-row { display: flex; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+  .verb-ok { font-size: 14px; color: var(--green); font-weight: 600; }
+  .verb-ok::before { content: '○ '; }
+  .verb-ng { font-size: 14px; color: var(--red); font-weight: 600; }
+  .verb-ng::before { content: '× '; }
+  .verb-reason { font-size: 13px; color: var(--text2); line-height: 1.7; }
+  .vocab-save-item { display: flex; justify-content: space-between; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border); gap: 10px; }
+  .vocab-save-item:last-child { border-bottom: none; }
+  .vocab-en { font-size: 15px; font-weight: 600; color: var(--text); }
+  .vocab-jp { font-size: 13px; color: var(--text2); margin-top: 2px; }
+  .vocab-note-sm { font-size: 12px; color: var(--text3); margin-top: 2px; font-style: italic; }
+  .badge { font-size: 11px; padding: 3px 8px; border-radius: 20px; background: var(--bg3); color: var(--text3); border: 1px solid var(--border); white-space: nowrap; }
+  .save-btn { font-size: 12px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 20px; background: transparent; color: var(--text2); cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+  .save-btn:hover { border-color: var(--green); color: var(--green); }
+  .save-btn.saved { border-color: var(--green); color: var(--green); }
+  .comment-box { font-size: 14px; line-height: 1.8; color: var(--text2); background: var(--bg3); border-radius: var(--radius-sm); padding: 14px; }
+
+  /* VOCAB */
+  .vocab-list-item { padding: 12px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .vocab-list-item:last-child { border-bottom: none; }
+  .del-btn { font-size: 18px; color: var(--text3); background: none; border: none; cursor: pointer; padding: 4px; flex-shrink: 0; }
+  .del-btn:hover { color: var(--red); }
+  .manual-grid { display: grid; gap: 8px; margin-bottom: 8px; }
+  input[type="text"] { width: 100%; padding: 11px 12px; font-size: 14px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); outline: none; font-family: inherit; }
+  input[type="text"]:focus { border-color: var(--border2); }
+
+  /* HISTORY */
+  .hist-item { padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .hist-item:last-child { border-bottom: none; }
+  .hist-top { display: flex; justify-content: space-between; align-items: center; }
+  .hist-jp { font-size: 13px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 72%; }
+  .hist-score { font-size: 13px; font-weight: 700; }
+  .hist-meta { font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+  .empty { text-align: center; padding: 3rem 1rem; color: var(--text3); font-size: 14px; line-height: 1.8; }
+  .loading-wrap { display: flex; align-items: center; gap: 12px; padding: 1.5rem; }
+  .spinner { width: 20px; height: 20px; border: 2px solid var(--border2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.65s linear infinite; flex-shrink: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-txt { font-size: 14px; color: var(--text2); }
+</style>
+</head>
+<body>
+
+<!-- API KEY SCREEN -->
+<div id="api-screen">
+  <div class="api-logo">📝</div>
+  <div class="api-title">和文英訳 添削アプリ</div>
+  <div class="api-sub">旧帝大合格を目指す本格AI添削<br>Google AI Studio（無料）で動作</div>
+
+  <div class="api-box">
+    <div class="api-steps">
+      <strong style="font-size:13px;">APIキーの取得方法（無料・3分）</strong>
+      <ol>
+        <li><a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com</a> にGoogleアカウントでログイン</li>
+        <li>「Create API key」をタップ</li>
+        <li>生成されたキーをコピーして下に貼り付ける</li>
+      </ol>
+    </div>
+    <label>GOOGLE AI STUDIO API KEY</label>
+    <input type="password" id="api-key-input" placeholder="AIza...">
+    <button class="btn-start" onclick="startApp()">アプリを開始</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-row">
+      <div class="topbar-title">📝 和文英訳 添削</div>
+      <div class="topbar-key" onclick="resetKey()">🔑 キー変更</div>
+    </div>
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('practice')">練習・添削</div>
+      <div class="tab" onclick="switchTab('vocab')">単語帳</div>
+      <div class="tab" onclick="switchTab('history')">履歴</div>
+    </div>
+  </div>
+
+  <!-- 練習タブ -->
+  <div id="tab-practice" class="panel active">
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="mode-ai" onclick="setMode('ai')">AIが出題</button>
+      <button class="mode-btn" id="mode-custom" onclick="setMode('custom')">問題を入力</button>
+    </div>
+
+    <div class="card">
+      <div class="label">問題文</div>
+      <div class="jp-text" id="jp-text">「出題する」を押してください。</div>
+      <div id="hint-area"></div>
+
+      <div id="ai-controls">
+        <div class="sel-row">
+          <select id="difficulty">
+            <option value="標準">標準</option>
+            <option value="難">難</option>
+            <option value="最難関">最難関</option>
+          </select>
+          <select id="theme">
+            <option value="ランダム">ランダム</option>
+            <option value="社会・時事">社会・時事</option>
+            <option value="自然・科学">自然・科学</option>
+            <option value="哲学・思想">哲学・思想</option>
+            <option value="文学・芸術">文学・芸術</option>
+            <option value="日常・心理">日常・心理</option>
+          </select>
+        </div>
+        <button class="btn-primary" onclick="generateQuestion()" id="gen-btn">出題する</button>
+      </div>
+
+      <div id="custom-controls" style="display:none;">
+        <textarea id="custom-jp" placeholder="ここに和文を入力..."></textarea>
+        <div class="btn-row" style="margin-top:10px;">
+          <button class="btn-primary" onclick="setCustomQuestion()">この問題を使う</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label">あなたの英訳</div>
+      <textarea id="user-answer" placeholder="英訳をここに入力..."></textarea>
+      <div class="btn-row">
+        <button class="btn-primary" onclick="submitAnswer()" id="submit-btn" disabled>添削する</button>
+        <button class="btn-ghost" onclick="clearAnswer()">クリア</button>
+      </div>
+    </div>
+
+    <div id="result-area"></div>
+  </div>
+
+  <!-- 単語帳タブ -->
+  <div id="tab-vocab" class="panel">
+    <div class="card">
+      <div class="label">保存済み — 万能フレーズ</div>
+      <div id="vocab-list"><div class="empty">単語がまだありません<br>添削結果から保存できます</div></div>
+    </div>
+    <div class="card">
+      <div class="label">手動追加</div>
+      <div class="manual-grid">
+        <input type="text" id="m-en" placeholder="英語表現">
+        <input type="text" id="m-jp" placeholder="日本語の意味">
+        <input type="text" id="m-note" placeholder="メモ（任意）">
+      </div>
+      <button class="btn-ghost" onclick="addManual()" style="width:100%;">追加</button>
+    </div>
+  </div>
+
+  <!-- 履歴タブ -->
+  <div id="tab-history" class="panel">
+    <div class="card">
+      <div class="label">添削履歴</div>
+      <div id="history-list"><div class="empty">履歴がありません</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let apiKey = '';
+let currentJP = '';
+let mode = 'ai';
+let isLoading = false;
+let vocabList = JSON.parse(localStorage.getItem('vocab_g') || '[]');
+let historyList = JSON.parse(localStorage.getItem('history_g') || '[]');
+
+const MODEL = 'gemini-2.0-flash';
+
+function startApp() {
+  const key = document.getElementById('api-key-input').value.trim();
+  if (!key) { alert('APIキーを入力してください'); return; }
+  apiKey = key;
+  document.getElementById('api-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+}
+
+function resetKey() {
+  if (!confirm('APIキーをリセットしますか？')) return;
+  apiKey = '';
+  document.getElementById('api-key-input').value = '';
+  document.getElementById('api-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', ['practice','vocab','history'][i] === tab));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  if (tab === 'vocab') renderVocab();
+  if (tab === 'history') renderHistory();
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('mode-ai').classList.toggle('active', m === 'ai');
+  document.getElementById('mode-custom').classList.toggle('active', m === 'custom');
+  document.getElementById('ai-controls').style.display = m === 'ai' ? 'block' : 'none';
+  document.getElementById('custom-controls').style.display = m === 'custom' ? 'block' : 'none';
+  currentJP = '';
+  document.getElementById('jp-text').textContent = m === 'ai' ? '「出題する」を押してください。' : '下に問題を入力してください。';
+  document.getElementById('hint-area').innerHTML = '';
+  document.getElementById('result-area').innerHTML = '';
+  checkReady();
+}
+
+function setCustomQuestion() {
+  const txt = document.getElementById('custom-jp').value.trim();
+  if (!txt) return;
+  currentJP = txt;
+  document.getElementById('jp-text').textContent = txt;
+  document.getElementById('result-area').innerHTML = '';
+  checkReady();
+}
+
+function checkReady() {
+  const ans = document.getElementById('user-answer').value.trim();
+  document.getElementById('submit-btn').disabled = !currentJP || !ans || isLoading;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('user-answer').addEventListener('input', checkReady);
+});
+
+function clearAnswer() {
+  document.getElementById('user-answer').value = '';
+  document.getElementById('result-area').innerHTML = '';
+  checkReady();
+}
+
+async function callGemini(prompt) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${apiKey}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.7, maxOutputTokens: 2500 }
+    })
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.candidates[0].content.parts[0].text;
+}
+
+async function generateQuestion() {
+  if (isLoading) return;
+  const diff = document.getElementById('difficulty').value;
+  const theme = document.getElementById('theme').value;
+  isLoading = true;
+  document.getElementById('gen-btn').disabled = true;
+  document.getElementById('jp-text').innerHTML = '<div class="loading-wrap"><div class="spinner"></div><div class="loading-txt">問題を生成中...</div></div>';
+  document.getElementById('hint-area').innerHTML = '';
+  document.getElementById('result-area').innerHTML = '';
+  document.getElementById('user-answer').value = '';
+  currentJP = '';
+  checkReady();
+
+  const prompt = `あなたは旧帝大の英語入試問題の専門家です。
+難易度「${diff}」、テーマ「${theme}」で、和文英訳問題を1問作成してください。
+抽象的・哲学的・文学的な含みのある2〜3文の日本語文にしてください。
+
+以下のJSONのみを返してください。説明文やコードフェンスは一切不要です:
+{"japanese":"日本語原文","hint":"解くためのポイント（1文）"}`;
+
+  try {
+    const text = await callGemini(prompt);
+    const clean = text.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+    currentJP = parsed.japanese;
+    document.getElementById('jp-text').textContent = parsed.japanese;
+    document.getElementById('hint-area').innerHTML = parsed.hint ? `<div class="hint-box">💡 ${parsed.hint}</div>` : '';
+  } catch(e) {
+    document.getElementById('jp-text').textContent = '生成に失敗しました。APIキーを確認してもう一度お試しください。';
+    currentJP = '';
+  }
+  isLoading = false;
+  document.getElementById('gen-btn').disabled = false;
+  checkReady();
+}
+
+async function submitAnswer() {
+  const ans = document.getElementById('user-answer').value.trim();
+  if (!currentJP || !ans || isLoading) return;
+  isLoading = true;
+  document.getElementById('submit-btn').disabled = true;
+  document.getElementById('result-area').innerHTML = `<div class="card"><div class="loading-wrap"><div class="spinner"></div><div class="loading-txt">添削中... しばらくお待ちください</div></div></div>`;
+
+  const prompt = `あなたは旧帝大の英語入試を熟知した一流の英語添削家です。以下を厳格かつ丁寧に添削してください。
+
+【原文（日本語）】
+${currentJP}
+
+【受験生の答案】
+${ans}
+
+以下のJSONのみを返してください。説明文やコードフェンスは一切不要です:
+{"score":0から100の整数,"pass_rate":"A判定・合格圏 または B判定・合格圏内 または C判定・要改善 または D判定・不合格圏","pass_emoji":"A=🏆 B=✅ C=⚠️ D=❌","model_answer":"模範解答（1〜2パターン）","good_points":["良い点を具体的に2〜3点"],"corrections":[{"original":"誤り箇所","correction":"正しい表現","explanation":"旧帝大基準で詳しく説明"}],"verb_comparisons":[{"context":"文脈の説明","ok_verb":"使える動詞・表現","ng_verb":"使えない動詞・表現","reason":"ニュアンス・文体の理由"}],"universal_vocab":[{"expression":"英語表現","meaning":"日本語の意味","category":"動詞／形容詞／熟語／構文","note":"使い方のポイント"}],"overall_comment":"全体的な総評と受験生への励まし"}`;
+
+  try {
+    const text = await callGemini(prompt);
+    const clean = text.replace(/```json|```/g, '').trim();
+    const r = JSON.parse(clean);
+
+    historyList.unshift({ jp: currentJP, score: r.score, pass_rate: r.pass_rate, time: new Date().toLocaleString('ja-JP') });
+    localStorage.setItem('history_g', JSON.stringify(historyList.slice(0, 50)));
+
+    let html = `<div class="card">
+      <div class="score-grid">
+        <div class="score-card">
+          <div class="score-num">${r.score}<span style="font-size:18px;font-weight:400;color:var(--text3)">/100</span></div>
+          <div class="score-sub">得点</div>
+          <div class="score-bar"><div class="score-fill" id="sfill" style="width:0%"></div></div>
+        </div>
+        <div class="score-card">
+          <div style="font-size:36px;line-height:1.2;">${r.pass_emoji}</div>
+          <div class="judge-text">${r.pass_rate}</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">模範解答</div>
+        <div class="model-ans">${r.model_answer.replace(/\n/g,'<br>')}</div>
+      </div>`;
+
+    if (r.good_points && r.good_points.length) {
+      html += `<div class="section"><div class="section-title">✅ 良い点</div>`;
+      r.good_points.forEach(g => html += `<div class="good-item">${g}</div>`);
+      html += `</div>`;
+    }
+
+    if (r.corrections && r.corrections.length) {
+      html += `<div class="section"><div class="section-title">📝 添削箇所</div>`;
+      r.corrections.forEach(c => html += `
+        <div class="correction-block">
+          <div class="corr-row">
+            <span class="corr-bad">${c.original}</span>
+            <span class="corr-arrow">→</span>
+            <span class="corr-good">${c.correction}</span>
+          </div>
+          <div class="corr-exp">${c.explanation}</div>
+        </div>`);
+      html += `</div>`;
+    }
+
+    if (r.verb_comparisons && r.verb_comparisons.length) {
+      html += `<div class="section"><div class="section-title">⚡ 動詞・表現の選択</div>`;
+      r.verb_comparisons.forEach(v => html += `
+        <div class="verb-block">
+          <div class="verb-ctx">${v.context}</div>
+          <div class="verb-row">
+            <span class="verb-ok">${v.ok_verb}</span>
+            <span class="verb-ng">${v.ng_verb}</span>
+          </div>
+          <div class="verb-reason">${v.reason}</div>
+        </div>`);
+      html += `</div>`;
+    }
+
+    if (r.universal_vocab && r.universal_vocab.length) {
+      html += `<div class="section"><div class="section-title">📚 万能フレーズ</div>`;
+      r.universal_vocab.forEach((v, i) => {
+        const id = 'sv' + Date.now() + i;
+        const vStr = encodeURIComponent(JSON.stringify(v));
+        html += `<div class="vocab-save-item">
+          <div style="flex:1;min-width:0;">
+            <div class="vocab-en">${v.expression}</div>
+            <div class="vocab-jp">${v.meaning}</div>
+            <div class="vocab-note-sm">${v.note}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;">
+            <span class="badge">${v.category}</span>
+            <button class="save-btn" id="${id}" onclick="saveVocab('${vStr}','${id}')">+ 保存</button>
+          </div>
+        </div>`;
+      });
+      html += `</div>`;
+    }
+
+    html += `<div class="section">
+      <div class="section-title">総評</div>
+      <div class="comment-box">${r.overall_comment}</div>
+    </div></div>`;
+
+    document.getElementById('result-area').innerHTML = html;
+    setTimeout(() => { const f = document.getElementById('sfill'); if (f) f.style.width = r.score + '%'; }, 100);
+
+  } catch(e) {
+    document.getElementById('result-area').innerHTML = `<div class="card"><div class="empty">添削に失敗しました。<br>APIキーとネットワークを確認してください。<br><small style="color:var(--text3);margin-top:8px;display:block;">${e.message}</small></div></div>`;
+  }
+  isLoading = false;
+  checkReady();
+}
+
+function saveVocab(vStr, btnId) {
+  const v = JSON.parse(decodeURIComponent(vStr));
+  if (!vocabList.find(x => x.expression === v.expression)) {
+    vocabList.push(v);
+    localStorage.setItem('vocab_g', JSON.stringify(vocabList));
+  }
+  const btn = document.getElementById(btnId);
+  if (btn) { btn.textContent = '✓ 保存済み'; btn.classList.add('saved'); btn.disabled = true; }
+}
+
+function addManual() {
+  const en = document.getElementById('m-en').value.trim();
+  const jp = document.getElementById('m-jp').value.trim();
+  const note = document.getElementById('m-note').value.trim();
+  if (!en || !jp) return;
+  vocabList.push({ expression: en, meaning: jp, category: '手動', note });
+  localStorage.setItem('vocab_g', JSON.stringify(vocabList));
+  document.getElementById('m-en').value = '';
+  document.getElementById('m-jp').value = '';
+  document.getElementById('m-note').value = '';
+  renderVocab();
+}
+
+function removeVocab(i) {
+  vocabList.splice(i, 1);
+  localStorage.setItem('vocab_g', JSON.stringify(vocabList));
+  renderVocab();
+}
+
+function renderVocab() {
+  const el = document.getElementById('vocab-list');
+  if (!vocabList.length) { el.innerHTML = '<div class="empty">単語がまだありません<br>添削結果から保存できます</div>'; return; }
+  el.innerHTML = vocabList.map((v, i) => `
+    <div class="vocab-list-item">
+      <div style="flex:1;min-width:0;">
+        <div class="vocab-en">${v.expression}</div>
+        <div class="vocab-jp">${v.meaning}</div>
+        ${v.note ? `<div class="vocab-note-sm">${v.note}</div>` : ''}
+        <span class="badge" style="margin-top:4px;display:inline-block;">${v.category}</span>
+      </div>
+      <button class="del-btn" onclick="removeVocab(${i})">×</button>
+    </div>`).join('');
+}
+
+function renderHistory() {
+  const el = document.getElementById('history-list');
+  if (!historyList.length) { el.innerHTML = '<div class="empty">履歴がありません</div>'; return; }
+  const colors = { 'A': '#4ade80', 'B': '#60a5fa', 'C': '#fbbf24', 'D': '#f87171' };
+  el.innerHTML = historyList.map(h => {
+    const grade = h.pass_rate ? h.pass_rate[0] : '?';
+    return `<div class="hist-item">
+      <div class="hist-top">
+        <div class="hist-jp">${h.jp}</div>
+        <div class="hist-score" style="color:${colors[grade]||'#9b9a94'}">${h.score}/100</div>
+      </div>
+      <div class="hist-meta">${h.pass_rate} · ${h.time}</div>
+    </div>`;
+  }).join('');
+}
+</script>
+</body>
+</html>
